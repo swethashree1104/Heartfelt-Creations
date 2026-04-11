@@ -1,92 +1,38 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Heartfelt Creations</title>
-  <link rel="stylesheet" href="style.css">
+<title>Heartfelt Creations</title>
+<link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-<!-- HEADER -->
 <header class="main-header">
-  <img src="Images/vitapnewlogot.png" class="logo">
-  <h1 class="brand">💞 Heartfelt Creations</h1>
+<img src="Images/vitapnewlogot.png" class="logo">
+<h1 class="brand">💞 Heartfelt Creations</h1>
 
-  <input type="text" placeholder="Search...">
+<input type="text" id="searchBar" placeholder="Search..." onkeyup="searchProducts()">
 
-  <nav>
-    <a href="product.html">Shop</a>
-    <a href="cart.html">Cart</a>
-    <a href="login.html">Login</a>
-  </nav>
+<nav>
+<a href="product.html">Shop</a>
+<a href="cart.html">Cart</a>
+<a href="login.html">Login</a>
+</nav>
 </header>
 
 <h2>Our Art Collection 🎨</h2>
-<div class="products" id="product-list"></div>
+<div class="gallery"></div>
 
 <h2>✨ Recommendations</h2>
-<div class="products" id="recommendations"></div>
+<div id="recommendations" class="gallery"></div>
 
-<!-- FOOTER -->
 <footer>
-  <p>© 2026 Heartfelt Creations</p>
+<p>© 2026 Heartfelt Creations</p>
 </footer>
 
+<script src="script.js"></script>
+
 <script>
-const API = "https://heartfelt-backend.onrender.com";
-
-async function loadProducts(){
-  const response = await fetch(API);
-  const products = await response.json();
-
-  const container = document.getElementById("product-list");
-  container.innerHTML = "";
-
-  products.forEach(item => {
-    container.innerHTML += `
-      <div class="card">
-        <img src="${API}${item.image}" alt="${item.name}">
-        <h3>${item.name}</h3>
-        <p>₹${item.price}</p>
-        <button onclick='addToCart(${JSON.stringify(item)})'>
-          Add to Cart
-        </button>
-      </div>
-    `;
-  });
-
-  showRecommendations(products);
-}
-
-function showRecommendations(products){
-  const rec = document.getElementById("recommendations");
-  rec.innerHTML = "";
-
-  const random = [...products]
-    .sort(() => 0.5 - Math.random())
-    .slice(0,4);
-
-  random.forEach(item => {
-    rec.innerHTML += `
-      <div class="card">
-        <img src="${API}${item.image}" alt="${item.name}">
-        <h3>${item.name}</h3>
-        <p>₹${item.price}</p>
-        <button onclick='addToCart(${JSON.stringify(item)})'>
-          Add to Cart
-        </button>
-      </div>
-    `;
-  });
-}
-
-function addToCart(product){
-  let cart = JSON.parse(localStorage.getItem("cart")) || [];
-  cart.push(product);
-  localStorage.setItem("cart", JSON.stringify(cart));
-  alert("Added to cart");
-}
-
 loadProducts();
 </script>
 

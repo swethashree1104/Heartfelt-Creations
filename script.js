@@ -2,72 +2,88 @@ const API = "https://heartfelt-backend.onrender.com";
 
 function loadProducts(){
 
-  fetch(API + "/products")
-    .then(res => res.json())
-    .then(data => {
+fetch(API + "/products")
+.then(res => res.json())
+.then(data => {
 
-      const container = document.querySelector(".gallery");
-      container.innerHTML = "";
+const container = document.querySelector(".gallery");
+container.innerHTML = "";
 
-      data.forEach(product => {
-        container.innerHTML += `
-          <div class="product-card" onclick="loadRecommendations('${product.name}')">
+data.forEach(product => {
 
-            <img src="${product.image}" class="product-image">
+container.innerHTML += `
+<div class="product-card" onclick="loadRecommendations('${product.name}')">
 
-            <h3>${product.name}</h3>
-            <p>₹${product.price}</p>
+<img src="${API}${product.image}" class="product-image">
 
-            <button onclick="event.stopPropagation(); addToCart('${product.name}', ${product.price}, '${product.image}')">
-              Add to Cart
-            </button>
+<h3>${product.name}</h3>
+<p>₹${product.price}</p>
 
-          </div>
-        `;
-      });
+<button onclick="event.stopPropagation(); addToCart('${product.name}', ${product.price}, '${product.image}')">
+Add to Cart
+</button>
 
-    });
+</div>
+`;
+
+});
+
+});
 }
 
 
 function loadRecommendations(product){
-  fetch(API + "/related/" + product)
-    .then(res => res.json())
-    .then(data => {
 
-      let box = document.getElementById("recommendations");
-      box.innerHTML = "";
+fetch(API + "/related/" + product)
+.then(res => res.json())
+.then(data => {
 
-      data.forEach(item => {
-        box.innerHTML += `
-          <div class="product-card">
+let box = document.getElementById("recommendations");
+box.innerHTML = "";
 
-            <img src="${item.image}" class="product-image">
+data.forEach(item => {
 
-            <h3>${item.name}</h3>
-            <p>₹${item.price}</p>
+box.innerHTML += `
+<div class="product-card">
 
-          </div>
-        `;
-      });
-    });
+<img src="${API}${item.image}" class="product-image">
+
+<h3>${item.name}</h3>
+<p>₹${item.price}</p>
+
+</div>
+`;
+
+});
+
+});
+
 }
 
 
 function addToCart(name, price, image){
-  let cart = JSON.parse(localStorage.getItem("cart")) || [];
-  cart.push({name, price, image});
-  localStorage.setItem("cart", JSON.stringify(cart));
-  alert("Added to cart");
+
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+cart.push({name, price, image});
+localStorage.setItem("cart", JSON.stringify(cart));
+
+alert("Added to cart");
+
 }
 
 
 function searchProducts(){
-  let input = document.getElementById("searchBar").value.toLowerCase();
-  let items = document.querySelectorAll(".product-card");
 
-  items.forEach(item => {
-    item.style.display =
-      item.innerText.toLowerCase().includes(input) ? "block" : "none";
-  });
+let input = document.getElementById("searchBar").value.toLowerCase();
+let items = document.querySelectorAll(".product-card");
+
+items.forEach(item => {
+
+item.style.display =
+item.innerText.toLowerCase().includes(input)
+? "block"
+: "none";
+
+});
+
 }
