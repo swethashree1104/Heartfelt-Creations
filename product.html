@@ -3,17 +3,16 @@
 <head>
   <title>Heartfelt Creations</title>
   <link rel="stylesheet" href="style.css">
-  <script src="script.js"></script>
 </head>
 
-<body onload="loadProducts()">
+<body>
 
+<!-- HEADER -->
 <header class="main-header">
   <img src="Images/vitapnewlogot.png" class="logo">
   <h1 class="brand">💞 Heartfelt Creations</h1>
 
-  <input type="text" id="searchBar" placeholder="Search..."
-         onkeyup="searchProducts()">
+  <input type="text" placeholder="Search...">
 
   <nav>
     <a href="product.html">Shop</a>
@@ -22,16 +21,85 @@
   </nav>
 </header>
 
-<h2 class="title">Our Art Collection 🎨</h2>
 
-<div class="gallery"></div>
+<h2 class="section-title">Our Art Collection 🎨</h2>
 
-<h2 class="title">✨ Recommendations</h2>
-<div id="recommendations" class="gallery"></div>
+<div class="products" id="product-list"></div>
 
+
+<h2 class="section-title">✨ Recommendations</h2>
+<div class="products" id="recommendations"></div>
+
+
+<!-- FOOTER -->
 <footer>
   <p>© 2026 Heartfelt Creations</p>
 </footer>
+
+
+<script>
+const BACKEND_URL = "https://heartfelt-backend.onrender.com";
+
+async function loadProducts() {
+  try {
+    const res = await fetch(BACKEND_URL + "/products");
+    const products = await res.json();
+
+    const container = document.getElementById("product-list");
+    container.innerHTML = "";
+
+    products.forEach(product => {
+      container.innerHTML += `
+        <div class="card">
+          <img src="${BACKEND_URL}${product.image}" />
+          <h3>${product.name}</h3>
+          <p>₹${product.price}</p>
+          <button onclick='addToCart(${JSON.stringify(product)})'>
+            Add to Cart
+          </button>
+        </div>
+      `;
+    });
+
+    loadRecommendations(products);
+
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+
+function loadRecommendations(products){
+  const rec = document.getElementById("recommendations");
+  rec.innerHTML = "";
+
+  const shuffled = products.sort(() => 0.5 - Math.random()).slice(0,4);
+
+  shuffled.forEach(product => {
+    rec.innerHTML += `
+      <div class="card">
+        <img src="${BACKEND_URL}${product.image}" />
+        <h3>${product.name}</h3>
+        <p>₹${product.price}</p>
+        <button onclick='addToCart(${JSON.stringify(product)})'>
+          Add to Cart
+        </button>
+      </div>
+    `;
+  });
+}
+
+
+function addToCart(product){
+  let cart = JSON.parse(localStorage.getItem("cart")) || [];
+  cart.push(product);
+  localStorage.setItem("cart", JSON.stringify(cart));
+  alert("Added to cart");
+}
+
+
+loadProducts();
+</script>
 
 </body>
 </html>
