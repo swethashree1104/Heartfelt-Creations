@@ -1,66 +1,74 @@
-const express = require("express");
-const neo4j = require("neo4j-driver");
-const cors = require("cors");
-const path = require("path");
+const API = "https://heartfelt-backend.onrender.com";
 
-const app = express();
-app.use(cors());
+function loadProducts(){
 
-/* serve static files */
-app.use(express.static(__dirname));
+  fetch(`${API}/products`)
+    .then(res => res.json())
+    .then(data => {
 
-/* serve images */
-app.use("/Images", express.static(path.join(__dirname, "Images")));
+      const container = document.querySelector(".gallery");
+      container.innerHTML = "";
 
-/* neo4j connection */
-const driver = neo4j.driver(
-  "bolt://localhost:7687",
-  neo4j.auth.basic("neo4j", "Swetha11")
-);
+      data.forEach(product => {
+        container.innerHTML += `
+          <div class="product-card" onclick="loadRecommendations('${product.name}')">
 
-/* default page */
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "product.html"));
-});
+            <img src="${product.image}" 
+                 class="product-image">
 
-/* products */
-app.get("/products", async (req, res) => {
-  const session = driver.session();
+            <h3>${product.name}</h3>
+            <p>₹${product.price}</p>
 
-  const result = await session.run(
-    "MATCH (p:Product) RETURN p.name AS name, p.image AS image, p.price AS price"
-  );
+            <button onclick="event.stopPropagation(); addToCart('${product.name}', ${product.price}, '${product.image}')">
+              Add to Cart
+            </button>
 
-  const data = result.records.map(r => ({
-    name: r.get("name"),
-    image: "http://localhost:3000/" + r.get("image"),
-    price: r.get("price").toNumber()
-  }));
+          </div>
+        `;
+      });
 
-  res.json(data);
-  await session.close();
-});
+    });
+}
 
-/* related */
-app.get("/related/:name", async (req, res) => {
-  const session = driver.session();
 
-  const result = await session.run(
-    `MATCH (p:Product {name:$name})-[:SIMILAR]->(r)
-     RETURN r.name AS name, r.image AS image, r.price AS price`,
-    { name: req.params.name }
-  );
+function loadRecommendations(product){
+  fetch(`${API}/related/${product}`)
+    .then(res => res.json())
+    .then(data => {
 
-  const data = result.records.map(r => ({
-    name: r.get("name"),
-    image: "http://localhost:3000/" + r.get("image"),
-    price: r.get("price").toNumber()
-  }));
+      let box = document.getElementById("recommendations");
+      box.innerHTML = "";
 
-  res.json(data);
-  await session.close();
-});
+      data.forEach(item => {
+        box.innerHTML += `
+          <div class="product-card">
 
-app.listen(3000, () => {
-  console.log("Server running http://localhost:3000");
-});
+            <img src="${item.image}" class="product-image">
+
+            <h3>${item.name}</h3>
+            <p>₹${item.price}</p>
+
+          </div>
+        `;
+      });
+    });
+}
+
+
+function addToCart(name, price, image){
+  let cart = JSON.parse(localStorage.getItem("cart")) || [];
+  cart.push({name, price, image});
+  localStorage.setItem("cart", JSON.stringify(cart));
+  alert("Added to cart");
+}
+
+
+function searchProducts(){
+  let input = document.getElementById("searchBar").value.toLowerCase();
+  let items = document.querySelectorAll(".product-card");
+
+  items.forEach(item => {
+    item.style.display =
+      item.innerText.toLowerCase().includes(input) ? "block" : "none";
+  });
+}
