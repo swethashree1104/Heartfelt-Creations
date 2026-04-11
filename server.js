@@ -1,77 +1,78 @@
 const express = require("express");
-const cors = require("cors");
 const neo4j = require("neo4j-driver");
+const cors = require("cors");
 const path = require("path");
 
 const app = express();
 app.use(cors());
-app.use(express.json());
 
-app.use("/Images", express.static(path.join(__dirname,"Images")));
+/* serve static files */
+app.use(express.static(__dirname));
 
+/* serve images */
+app.use("/Images", express.static(path.join(__dirname, "Images")));
+
+/* neo4j connection */
 const driver = neo4j.driver(
-process.env.NEO4J_URI,
-neo4j.auth.basic(
-process.env.NEO4J_USER,
-process.env.NEO4J_PASSWORD
-)
+  "neo4j+s://neo4j.databases.neo4j.io",
+  neo4j.auth.basic("neo4j", "Swetha11")
 );
 
-app.get("/products", async (req,res)=>{
-
-const session = driver.session();
-
-try{
-
-const result = await session.run(`
-MATCH (p:Product)
-RETURN p
-`);
-
-const products = result.records.map(r=>r.get("p").properties);
-
-res.json(products);
-
-}catch(e){
-console.log(e);
-res.status(500).send("Server error");
-}
-
-await session.close();
-
+/* default page */
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "product.html"));
 });
 
+/* products */
+app.get("/products", async (req, res) => {
+  const session = driver.session();
 
-app.get("/related/:name", async (req,res)=>{
+  try {
+    const result = await session.run(
+      "MATCH (p:Product) RETURN p.name AS name, p.image AS image, p.price AS price"
+    );
 
-const session = driver.session();
+    const data = result.records.map(r => ({
+      name: r.get("name"),
+      image: "https://heartfelt-backend.onrender.com/" + r.get("image"),
+      price: r.get("price").toNumber()
+    }));
 
-try{
+    res.json(data);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("Server error");
+  }
 
-const result = await session.run(
-`
-MATCH (p:Product {name:$name})-[:RELATED]->(r)
-RETURN r
-`,
-{name:req.params.name}
-);
-
-const data = result.records.map(r=>r.get("r").properties);
-
-res.json(data);
-
-}catch(e){
-console.log(e);
-res.status(500).send("Server error");
-}
-
-await session.close();
-
+  await session.close();
 });
 
+/* related */
+app.get("/related/:name", async (req, res) => {
+  const session = driver.session();
 
-const PORT = process.env.PORT || 3000;
+  try {
+    const result = await session.run(
+      `MATCH (p:Product {name:$name})-[:SIMILAR]->(r)
+       RETURN r.name AS name, r.image AS image, r.price AS price`,
+      { name: req.params.name }
+    );
 
-app.listen(PORT,()=>{
-console.log("server running");
+    const data = result.records.map(r => ({
+      name: r.get("name"),
+      image: "https://heartfelt-backend.onrender.com/" + r.get("image"),
+      price: r.get("price").toNumber()
+    }));
+
+    res.json(data);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send("Server error");
+  }
+
+  await session.close();
+});
+
+app.listen(3000, () => {
+  console.log("Server running http://localhost:3000");
 });
