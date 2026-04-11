@@ -1,74 +1,86 @@
-const API = "https://heartfelt-backend.onrender.com";
+const express = require("express");
+const cors = require("cors");
+const neo4j = require("neo4j-driver");
+const path = require("path");
 
-function loadProducts(){
+const app = express();
+app.use(cors());
 
-  fetch(`${API}/products`)
-    .then(res => res.json())
-    .then(data => {
+app.use(express.static(__dirname));
+app.use("/Images", express.static(path.join(__dirname,"Images")));
 
-      const container = document.querySelector(".gallery");
-      container.innerHTML = "";
+const driver = neo4j.driver(
+"bolt://localhost:7687",
+neo4j.auth.basic("neo4j","Swetha11")
+);
 
-      data.forEach(product => {
-        container.innerHTML += `
-          <div class="product-card" onclick="loadRecommendations('${product.name}')">
+app.get("/products", async (req,res)=>{
 
-            <img src="${product.image}" 
-                 class="product-image">
+const session = driver.session();
 
-            <h3>${product.name}</h3>
-            <p>₹${product.price}</p>
+try{
 
-            <button onclick="event.stopPropagation(); addToCart('${product.name}', ${product.price}, '${product.image}')">
-              Add to Cart
-            </button>
+const result = await session.run(`
+MATCH (p:Product)
+RETURN p
+`);
 
-          </div>
-        `;
-      });
+const products = result.records.map(r=>{
+const p = r.get("p").properties;
 
-    });
+return {
+name:p.name,
+price:p.price,
+image:p.image
+};
+});
+
+res.json(products);
+
+}catch(err){
+console.log(err);
+res.status(500).send("Server error");
+}
+finally{
+await session.close();
 }
 
+});
 
-function loadRecommendations(product){
-  fetch(`${API}/related/${product}`)
-    .then(res => res.json())
-    .then(data => {
+app.get("/related/:name", async (req,res)=>{
 
-      let box = document.getElementById("recommendations");
-      box.innerHTML = "";
+const session = driver.session();
+const name = req.params.name;
 
-      data.forEach(item => {
-        box.innerHTML += `
-          <div class="product-card">
+try{
 
-            <img src="${item.image}" class="product-image">
+const result = await session.run(`
+MATCH (p:Product)
+WHERE p.name <> $name
+RETURN p
+LIMIT 4
+`,{name});
 
-            <h3>${item.name}</h3>
-            <p>₹${item.price}</p>
+const data = result.records.map(r=>{
+const p = r.get("p").properties;
 
-          </div>
-        `;
-      });
-    });
+return {
+name:p.name,
+price:p.price,
+image:p.image
+};
+});
+
+res.json(data);
+
+}catch(err){
+console.log(err);
+res.status(500).send("error");
+}
+finally{
+await session.close();
 }
 
+});
 
-function addToCart(name, price, image){
-  let cart = JSON.parse(localStorage.getItem("cart")) || [];
-  cart.push({name, price, image});
-  localStorage.setItem("cart", JSON.stringify(cart));
-  alert("Added to cart");
-}
-
-
-function searchProducts(){
-  let input = document.getElementById("searchBar").value.toLowerCase();
-  let items = document.querySelectorAll(".product-card");
-
-  items.forEach(item => {
-    item.style.display =
-      item.innerText.toLowerCase().includes(input) ? "block" : "none";
-  });
-}
+app.listen(3000,()=>console.log("Server running"));
