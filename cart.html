@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Cart</title>
+  <link rel="stylesheet" href="style.css">
+
+<style>
+.cart-container{
+  padding:30px;
+}
+
+.cart-item{
+  display:flex;
+  align-items:center;
+  gap:20px;
+  background:white;
+  padding:15px;
+  margin-bottom:15px;
+  border-radius:10px;
+  box-shadow:0 2px 8px rgba(0,0,0,0.1);
+}
+
+.cart-img{
+  width:80px;
+  height:80px;
+  object-fit:cover;
+  border-radius:8px;
+}
+
+.cart-info{
+  flex:1;
+}
+
+.cart-price{
+  font-weight:bold;
+}
+
+.remove-btn{
+  background:#e07b84;
+  border:none;
+  color:white;
+  padding:8px 12px;
+  border-radius:6px;
+  cursor:pointer;
+}
+
+.total-box{
+  text-align:right;
+  font-size:20px;
+  margin-top:20px;
+  font-weight:bold;
+}
+</style>
+
+</head>
+
+<body>
+
+<header class="main-header">
+  <img src="Images/vitapnewlogot.png" class="logo">
+  <h1 class="brand">Heartfelt Creations</h1>
+
+  <nav>
+    <a href="product.html">🛍 Shop</a>
+    <a href="cart.html">🛒 Cart</a>
+    <a href="login.html">Login</a>
+  </nav>
+</header>
+
+<div class="cart-container">
+  <h2>Your Cart</h2>
+  <div id="cart-items"></div>
+  <div id="total" class="total-box"></div>
+</div>
+
+<footer>
+  <p>© 2026 Heartfelt Creations</p>
+</footer>
+
+<script>
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+let container = document.getElementById("cart-items");
+
+let total = 0;
+
+cart.forEach((item, index) => {
+
+  total += item.price;
+
+  container.innerHTML += `
+    <div class="cart-item">
+
+      <img src="${item.image}" 
+           class="cart-img"
+           onerror="this.src='Images/Mandala.png'">
+
+      <div class="cart-info">
+        <h3>${item.name}</h3>
+        <p class="cart-price">₹${item.price}</p>
+      </div>
+
+      <button class="remove-btn" onclick="removeItem(${index})">
+        Remove
+      </button>
+
+    </div>
+  `;
+});
+
+document.getElementById("total").innerHTML = "Total : ₹" + total;
+
+
+function removeItem(i){
+  cart.splice(i,1);
+  localStorage.setItem("cart", JSON.stringify(cart));
+  location.reload();
+}
+</script>
+
+</body>
+</html>
