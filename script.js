@@ -1,6 +1,8 @@
+const API = "https://heartfelt-backend.onrender.com";
+
 function loadProducts(){
 
-  fetch("http://localhost:3000/products")
+  fetch(API + "/products")
     .then(res => res.json())
     .then(data => {
 
@@ -8,12 +10,10 @@ function loadProducts(){
       container.innerHTML = "";
 
       data.forEach(product => {
-
         container.innerHTML += `
           <div class="product-card" onclick="loadRecommendations('${product.name}')">
 
-            <img src="${product.image}"
-                 class="product-image">
+            <img src="${product.image}" class="product-image">
 
             <h3>${product.name}</h3>
             <p>₹${product.price}</p>
@@ -24,17 +24,14 @@ function loadProducts(){
 
           </div>
         `;
-
       });
 
     });
 }
 
 
-
 function loadRecommendations(product){
-
-  fetch(`http://localhost:3000/related/${product}`)
+  fetch(API + "/related/" + product)
     .then(res => res.json())
     .then(data => {
 
@@ -42,24 +39,19 @@ function loadRecommendations(product){
       box.innerHTML = "";
 
       data.forEach(item => {
-
         box.innerHTML += `
           <div class="product-card">
 
-            <img src="${item.image}"
-                 class="product-image">
+            <img src="${item.image}" class="product-image">
 
             <h3>${item.name}</h3>
             <p>₹${item.price}</p>
 
           </div>
         `;
-
       });
-
     });
 }
-
 
 
 function addToCart(name, price, image){
@@ -68,7 +60,6 @@ function addToCart(name, price, image){
   localStorage.setItem("cart", JSON.stringify(cart));
   alert("Added to cart");
 }
-
 
 
 function searchProducts(){
