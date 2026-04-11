@@ -1,77 +1,81 @@
-const express = require("express");
-const cors = require("cors");
-const neo4j = require("neo4j-driver");
-const path = require("path");
+const API = "https://heartfelt-backend.onrender.com";
 
-const app = express();
-app.use(cors());
-app.use(express.json());
+function loadProducts(){
 
-app.use("/Images", express.static(path.join(__dirname,"Images")));
+fetch(API + "/products")
+.then(res => res.json())
+.then(data => {
 
-const driver = neo4j.driver(
-process.env.NEO4J_URI,
-neo4j.auth.basic(
-process.env.NEO4J_USER,
-process.env.NEO4J_PASSWORD
-)
-);
+const container = document.querySelector(".gallery");
+container.innerHTML = "";
 
-app.get("/products", async (req,res)=>{
+data.forEach(product => {
 
-const session = driver.session();
+container.innerHTML += `
+<div class="product-card" onclick="loadRecommendations('${product.name}')">
 
-try{
+<img src="${product.image}"
+class="product-image">
 
-const result = await session.run(`
-MATCH (p:Product)
-RETURN p
-`);
+<h3>${product.name}</h3>
+<p>₹${product.price}</p>
 
-const products = result.records.map(r=>r.get("p").properties);
+<button onclick="event.stopPropagation(); addToCart('${product.name}', ${product.price}, '${product.image}')">
+Add to Cart
+</button>
 
-res.json(products);
+</div>
+`;
 
-}catch(e){
-console.log(e);
-res.status(500).send("Server error");
+});
+
+});
 }
 
-await session.close();
+
+function loadRecommendations(product){
+
+fetch(API + "/related/" + product)
+.then(res => res.json())
+.then(data => {
+
+let box = document.getElementById("recommendations");
+box.innerHTML = "";
+
+data.forEach(item => {
+
+box.innerHTML += `
+<div class="product-card">
+
+<img src="${item.image}"
+class="product-image">
+
+<h3>${item.name}</h3>
+<p>₹${item.price}</p>
+
+</div>
+`;
 
 });
 
-
-app.get("/related/:name", async (req,res)=>{
-
-const session = driver.session();
-
-try{
-
-const result = await session.run(
-`
-MATCH (p:Product {name:$name})-[:RELATED]->(r)
-RETURN r
-`,
-{name:req.params.name}
-);
-
-const data = result.records.map(r=>r.get("r").properties);
-
-res.json(data);
-
-}catch(e){
-console.log(e);
-res.status(500).send("Server error");
+});
 }
 
-await session.close();
 
+function addToCart(name, price, image){
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+cart.push({name, price, image});
+localStorage.setItem("cart", JSON.stringify(cart));
+alert("Added to cart");
+}
+
+
+function searchProducts(){
+let input = document.getElementById("searchBar").value.toLowerCase();
+let items = document.querySelectorAll(".product-card");
+
+items.forEach(item => {
+item.style.display =
+item.innerText.toLowerCase().includes(input) ? "block" : "none";
 });
-
-
-const PORT = process.env.PORT || 3000;
-
-app.listen(PORT,()=>{
-console.log("server running");
-});
+}
